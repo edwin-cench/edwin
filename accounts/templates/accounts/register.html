@@ -1,0 +1,67 @@
+{% extends 'recipes/base.html' %}
+{% block extra_css %}
+<style>
+    .auth-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 80vh;
+    }
+    .auth-card {
+        max-width: 450px;
+        width: 100%;
+        background: white;
+        border-radius: 2rem;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 25px 45px -12px rgba(0,0,0,0.2);
+    }
+    .auth-card .logo-icon {
+        font-size: 3rem;
+        color: #e67e22;
+        margin-bottom: 0.5rem;
+    }
+    .auth-card input {
+        width: 100%;
+        padding: 0.7rem;
+        margin-bottom: 0.8rem;
+        border: 1px solid #ffe0b5;
+        border-radius: 1rem;
+    }
+    .auth-card button {
+        width: 100%;
+        background: #e67e22;
+        color: white;
+        border: none;
+        padding: 0.7rem;
+        border-radius: 2rem;
+        font-weight: bold;
+        margin-top: 0.5rem;
+        cursor: pointer;
+    }
+    .helptext {
+        font-size: 0.7rem;
+        color: #b87c4f;
+        display: block;
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+        <h2>Join FlavorShare</h2>
+        <p>Create an account to share your recipes</p>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Sign up</button>
+        </form>
+        <div class="auth-links" style="margin-top: 1rem;">
+            <p>Already have an account? <a href="{% url 'login' %}" style="color:#e67e22;">Log in</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

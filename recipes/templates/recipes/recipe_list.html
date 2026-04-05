@@ -1,0 +1,180 @@
+{% extends 'recipes/base.html' %}
+{% block extra_css %}
+<style>
+    .hero {
+        background: linear-gradient(120deg, #fff0e0, #ffe0c4);
+        border-radius: 2rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    .hero h2 {
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+    }
+    .search-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        background: white;
+        padding: 1rem;
+        border-radius: 60px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        margin: 1.5rem 0;
+    }
+    .search-bar input, .search-bar select {
+        flex: 1;
+        padding: 0.7rem 1rem;
+        border: 1px solid #ffe0b5;
+        border-radius: 40px;
+        font-family: inherit;
+        background: #fffef7;
+    }
+    .search-bar button {
+        background: #e67e22;
+        border: none;
+        padding: 0 1.8rem;
+        border-radius: 40px;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .recipe-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.8rem;
+        margin-top: 1rem;
+    }
+    .recipe-card {
+        background: white;
+        border-radius: 1.5rem;
+        overflow: hidden;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        transition: all 0.25s;
+        border: 1px solid #ffe0b5;
+    }
+    .recipe-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 30px -12px rgba(230,126,34,0.2);
+        border-color: #e67e22;
+    }
+    .card-content {
+        padding: 1.2rem;
+    }
+    .recipe-card h3 {
+        font-size: 1.3rem;
+        margin-bottom: 0.5rem;
+    }
+    .recipe-card h3 a {
+        text-decoration: none;
+        color: #2c2a24;
+    }
+    .recipe-card h3 a:hover {
+        color: #e67e22;
+    }
+    .category-badge {
+        display: inline-block;
+        background: #fceaea;
+        padding: 0.2rem 0.8rem;
+        border-radius: 50px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #e67e22;
+        margin: 0.5rem 0;
+    }
+    .meta {
+        font-size: 0.75rem;
+        color: #b87c4f;
+        margin-top: 0.8rem;
+        display: flex;
+        gap: 1rem;
+    }
+    .no-results {
+        text-align: center;
+        padding: 3rem;
+        background: white;
+        border-radius: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h2><i class="fas fa-utensil-spoon"></i> Discover & Share</h2>
+    <p>From family secrets to bold experiments — every recipe tells a story.</p>
+</div>
+
+<div class="search-bar">
+    <input type="text" id="searchInput" placeholder="🔍 Search by title or ingredient...">
+    <select id="categoryFilter">
+        <option value="">📂 All categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat.name }}">{{ cat.name }}</option>
+        {% endfor %}
+    </select>
+    <button onclick="filterRecipes()"><i class="fas fa-filter"></i> Filter</button>
+</div>
+
+<div id="recipeContainer" class="recipe-grid">
+    {% for recipe in recipes %}
+        <div class="recipe-card"
+             data-title="{{ recipe.title|lower }}"
+             data-ingredients="{{ recipe.ingredients|lower }}"
+             data-category="{{ recipe.category.name|default:'' }}">
+            <div class="card-content">
+                <h3><a href="{% url 'recipe_detail' recipe.id %}">{{ recipe.title }}</a></h3>
+                <div class="category-badge"><i class="fas fa-tag"></i> {{ recipe.category.name|default:"Uncategorized" }}</div>
+                <div class="meta">
+                    <span><i class="fas fa-user"></i> {{ recipe.author.username }}</span>
+                    <span><i class="far fa-calendar-alt"></i> {{ recipe.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p>{{ recipe.ingredients|truncatewords:18 }}</p>
+                <div style="margin-top: 1rem;">
+                    <a href="{% url 'recipe_detail' recipe.id %}" style="color:#e67e22; font-weight:600;">View recipe →</a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="no-results">
+            <i class="fas fa-egg" style="font-size: 3rem; color:#e67e22;"></i>
+            <p>No recipes yet. <a href="{% url 'add_recipe' %}" style="color:#e67e22;">Be the first to share!</a></p>
+        </div>
+    {% endfor %}
+</div>
+
+<script>
+function filterRecipes() {
+    let search = document.getElementById('searchInput').value.toLowerCase();
+    let category = document.getElementById('categoryFilter').value;
+    let cards = document.querySelectorAll('.recipe-card');
+    let visible = 0;
+    cards.forEach(card => {
+        let title = card.getAttribute('data-title');
+        let ing = card.getAttribute('data-ingredients');
+        let cat = card.getAttribute('data-category');
+        let matchSearch = search === '' || title.includes(search) || ing.includes(search);
+        let matchCat = category === '' || cat === category;
+        if (matchSearch && matchCat) {
+            card.style.display = 'block';
+            visible++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    let container = document.getElementById('recipeContainer');
+    let existingMsg = document.getElementById('noResultMsg');
+    if (visible === 0 && cards.length > 0) {
+        if (!existingMsg) {
+            let msg = document.createElement('div');
+            msg.id = 'noResultMsg';
+            msg.className = 'no-results';
+            msg.innerHTML = '<i class="fas fa-search"></i> No recipes match your filters. Try something else!';
+            container.appendChild(msg);
+        }
+    } else if (existingMsg) {
+        existingMsg.remove();
+    }
+}
+</script>
+{% endblock %}

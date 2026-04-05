@@ -1,0 +1,242 @@
+{% extends 'recipes/base.html' %}
+{% block extra_css %}
+<style>
+    .detail-card {
+        background: white;
+        border-radius: 2rem;
+        padding: 2rem;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+    }
+    .recipe-title {
+        border-left: 5px solid #e67e22;
+        padding-left: 1.2rem;
+        margin-bottom: 1rem;
+    }
+    .recipe-title h2 {
+        font-size: 2rem;
+        margin-bottom: 0.3rem;
+    }
+    .recipe-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.2rem;
+        font-size: 0.85rem;
+        color: #b87c4f;
+        margin-bottom: 1.5rem;
+    }
+    .ingredients-box, .steps-box {
+        background: #fffaf5;
+        border-radius: 1.5rem;
+        padding: 1.2rem;
+        margin: 1.5rem 0;
+    }
+    pre {
+        white-space: pre-wrap;
+        font-family: 'Inter', monospace;
+        background: #fff2e6;
+        padding: 1rem;
+        border-radius: 1rem;
+        font-size: 0.9rem;
+    }
+    .recipe-img {
+        max-width: 100%;
+        max-height: 400px;
+        object-fit: cover;
+        border-radius: 1.5rem;
+        margin: 1rem 0;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    .rating-section {
+        background: #fff9f0;
+        border-radius: 1.5rem;
+        padding: 1.2rem;
+        margin: 1.5rem 0;
+    }
+    .stars {
+        display: flex;
+        gap: 0.3rem;
+        font-size: 2rem;
+        cursor: pointer;
+        margin: 0.5rem 0;
+    }
+    .star {
+        color: #ddd;
+        transition: 0.1s;
+    }
+    .star.active, .star:hover {
+        color: #f39c12;
+    }
+    .favorite-btn {
+        background: none;
+        border: 2px solid #e67e22;
+        color: #e67e22;
+        padding: 0.5rem 1.2rem;
+        border-radius: 40px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+        margin-top: 1rem;
+    }
+    .favorite-btn.active {
+        background: #e67e22;
+        color: white;
+    }
+    .back-link {
+        display: inline-block;
+        margin-top: 2rem;
+        background: #f0e2d4;
+        padding: 0.5rem 1.2rem;
+        border-radius: 40px;
+        text-decoration: none;
+        color: #5a4a3a;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-card">
+    <div class="recipe-title">
+        <h2>{{ recipe.title }}</h2>
+    </div>
+    <div class="recipe-meta">
+        <span><i class="fas fa-tag"></i> {{ recipe.category.name|default:"Uncategorized" }}</span>
+        <span><i class="fas fa-user-chef"></i> by {{ recipe.author.username }}</span>
+        <span><i class="far fa-calendar-alt"></i> {{ recipe.created_at|date:"F j, Y" }}</span>
+        <span><i class="fas fa-heart"></i> <span id="favCount">{{ recipe.favorites.count }}</span> favorites</span>
+    </div>
+
+    {% if recipe.image %}
+        <img src="{{ recipe.image.url }}" class="recipe-img" alt="{{ recipe.title }}">
+    {% endif %}
+
+    <div class="ingredients-box">
+        <h3><i class="fas fa-carrot"></i> Ingredients</h3>
+        <pre>{{ recipe.ingredients }}</pre>
+    </div>
+
+    <div class="steps-box">
+        <h3><i class="fas fa-utensil-spoon"></i> Steps</h3>
+        <pre>{{ recipe.steps }}</pre>
+    </div>
+
+    <div class="rating-section">
+        <h3><i class="fas fa-star"></i> Rate this recipe</h3>
+        <div class="stars" id="starContainer" data-user-rating="{% if user_rating %}{{ user_rating.rating }}{% endif %}" data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+            {% for i in "12345" %}
+                <span class="star" data-val="{{ forloop.counter }}">★</span>
+            {% endfor %}
+        </div>
+        <p id="ratingStatus">
+            {% if user_rating %}
+                You rated: {{ user_rating.rating }}/5
+            {% elif user.is_authenticated %}
+                Click a star to rate
+            {% else %}
+                <a href="{% url 'login' %}">Log in</a> to rate
+            {% endif %}
+        </p>
+        <p id="avgRating">Average: <strong>{{ recipe.average_rating|floatformat:1 }}</strong> / 5 (<span id="totalRatings">{{ recipe.total_ratings }}</span> rating{{ recipe.total_ratings|pluralize }})</p>
+    </div>
+
+    <button id="favoriteBtn" class="favorite-btn {% if user in recipe.favorites.all %}active{% endif %}" data-id="{{ recipe.id }}">
+        <i class="fas fa-heart"></i> <span id="favText">{% if user in recipe.favorites.all %}Unfavorite{% else %}Favorite{% endif %}</span>
+    </button>
+
+    <a href="{% url 'recipe_list' %}" class="back-link"><i class="fas fa-arrow-left"></i> Back to recipes</a>
+</div>
+
+<script>
+    // Wait for DOM to load
+    document.addEventListener('DOMContentLoaded', function() {
+        // ---------- FAVORITE BUTTON ----------
+        const favBtn = document.getElementById('favoriteBtn');
+        if (favBtn) {
+            favBtn.addEventListener('click', function() {
+                const recipeId = this.dataset.id;
+                fetch(`/recipe/${recipeId}/favorite/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.favorited) {
+                        favBtn.classList.add('active');
+                        document.getElementById('favText').innerText = 'Unfavorite';
+                    } else {
+                        favBtn.classList.remove('active');
+                        document.getElementById('favText').innerText = 'Favorite';
+                    }
+                    document.getElementById('favCount').innerText = data.count;
+                })
+                .catch(error => console.error('Favorite error:', error));
+            });
+        }
+
+        // ---------- RATING STARS ----------
+        const stars = document.querySelectorAll('.star');
+        const ratingStatus = document.getElementById('ratingStatus');
+        const avgRatingSpan = document.querySelector('#avgRating strong');
+        const totalRatingsSpan = document.getElementById('totalRatings');
+        const avgRatingPara = document.getElementById('avgRating');
+        const starContainer = document.getElementById('starContainer');
+
+        // Highlight stars if user already rated
+        const userRatingValue = starContainer.dataset.userRating;
+        if (userRatingValue) {
+            stars.forEach((star, idx) => {
+                if (idx < parseInt(userRatingValue)) star.classList.add('active');
+            });
+        }
+
+        // Add click event to each star
+        stars.forEach(star => {
+            star.addEventListener('click', function() {
+                const rating = this.dataset.val;
+
+                // If user not logged in, redirect to login
+                if (starContainer.dataset.authenticated === 'false') {
+                    window.location.href = "{% url 'login' %}";
+                    return;
+                }
+
+                // Send rating via AJAX
+                fetch(`/recipe/{{ recipe.id }}/rate/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `rating=${rating}`
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error('Server error');
+                    return response.json();
+                })
+                .then(data => {
+                    // Update star highlights
+                    stars.forEach((s, idx) => {
+                        if (idx < rating) s.classList.add('active');
+                        else s.classList.remove('active');
+                    });
+                    // Update status text
+                    ratingStatus.innerHTML = `You rated: ${rating}/5`;
+                    // Update average and total ratings
+                    avgRatingSpan.innerText = data.average;
+                    totalRatingsSpan.innerText = data.total_ratings;
+                    const pluralText = data.total_ratings === 1 ? 'rating' : 'ratings';
+                    avgRatingPara.innerHTML = `Average: <strong>${data.average}</strong> / 5 (${data.total_ratings} ${pluralText})`;
+                })
+                .catch(error => {
+                    console.error('Rating error:', error);
+                    alert('Could not save rating. Please try again.');
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'recipes/base.html' %}
+{% block extra_css %}
+<style>
+    .form-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 2rem;
+        padding: 2rem;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+    }
+    .form-container h2 {
+        margin-bottom: 0.5rem;
+    }
+    .form-container p {
+        margin-bottom: 1.2rem;
+    }
+    .form-container label {
+        font-weight: 600;
+        display: block;
+        margin-top: 0.8rem;
+        margin-bottom: 0.3rem;
+    }
+    .form-container input, 
+    .form-container select, 
+    .form-container textarea {
+        width: 100%;
+        padding: 0.7rem;
+        border: 1px solid #ffe0b5;
+        border-radius: 1rem;
+        font-family: inherit;
+        background: #fffef7;
+    }
+    .form-container input:focus, 
+    .form-container select:focus, 
+    .form-container textarea:focus {
+        outline: none;
+        border-color: #e67e22;
+        box-shadow: 0 0 0 3px rgba(230,126,34,0.1);
+    }
+    .help-text {
+        font-size: 0.75rem;
+        color: #b87c4f;
+        margin-top: 0.2rem;
+    }
+    .submit-btn {
+        background: #e67e22;
+        color: white;
+        border: none;
+        padding: 0.8rem 1.5rem;
+        border-radius: 40px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 1.5rem;
+        transition: 0.2s;
+    }
+    .submit-btn:hover {
+        background: #d35400;
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2><i class="fas fa-plus-circle"></i> Share your recipe</h2>
+    <p>Fill in the details and inspire others with your cooking.</p>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="submit-btn"><i class="fas fa-cloud-upload-alt"></i> Publish recipe</button>
+    </form>
+</div>
+{% endblock %}
